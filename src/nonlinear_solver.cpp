@@ -176,6 +176,54 @@ double FixedPointIteration(
     throw std::runtime_error("Fixed-point iteration limit reached");
 }
 
+double Secant(
+    const function& f, double x_preprev,
+    double x_prev, double toll) {
+
+    double f_preprev = f(x_preprev);
+    double f_prev = f(x_prev);
+    if (f_preprev == 0.0) {
+        return x_preprev;
+    }
+    if (f_prev == 0.0) {
+        return x_prev;
+    }
+    if (!std::isfinite(f_preprev) || !std::isfinite(f_prev)) {
+        throw std::runtime_error("Secant encountered a non-finite function value");
+    }
+
+    for (int i = 0; i < 100; ++i) {
+        const double denominator = f_prev - f_preprev;
+        if (!std::isfinite(denominator) || denominator == 0.0) {
+            throw std::runtime_error("Secant requires a finite, nonzero denominator");
+        }
+
+        const double numerator = (x_prev - x_preprev) * f_prev;
+        const double x_cur = x_prev - numerator / denominator;
+        if (!std::isfinite(x_cur)) {
+            throw std::runtime_error("Secant encountered a non-finite approximation");
+        }
+
+        const double f_cur = f(x_cur);
+        if (!std::isfinite(f_cur)) {
+            throw std::runtime_error("Secant encountered a non-finite function value");
+        }
+        if (f_cur == 0.0 || std::abs(x_cur - x_prev) < toll) {
+            return x_cur;
+        }
+        if (x_cur == x_prev) {
+            throw std::runtime_error("Secant could not reach the requested tolerance");
+        }
+
+        x_preprev = x_prev;
+        f_preprev = f_prev;
+        x_prev = x_cur;
+        f_prev = f_cur;
+    }
+
+    throw std::runtime_error("Secant iteration limit reached");
+}
+
 
 std::vector<double> FindRootsBisection(
     const function& f,
@@ -287,6 +335,28 @@ std::vector<double> FindRootsFPI(
     return roots;
 }
 
+std::vector<double> FindRootsSecant(
+    const function& f, double a,
+    double b, double toll) {
+
+    auto intervals_roots = FindRootsIntervals(f, a, b);
+    std::vector<double> roots;
+
+    for (const auto& [x_left, x_right] : intervals_roots) {
+        double root = 0.0;
+        if (x_left == x_right) {
+            root = x_left;
+        } else {
+            double x_0 = (x_left + x_right) / 2.0;
+            double x_1 = (x_left + x_0) / 2.0;
+            root = Secant(f, x_0, x_1, toll);
+        }
+        roots.push_back(root);
+    }
+
+    return roots;
+}
+
 
 std::vector<double> root_finding::FindRoots(
     const function& f, const function& f_derivative,
@@ -300,6 +370,8 @@ std::vector<double> root_finding::FindRoots(
         roots = FindRootsFPI(f, f_derivative, a, b, toll);
     } else if (method == RootFindingMethod::Newton) {
         roots = FindRootsNewton(f, f_derivative, a, b, toll);
+    } else if (method == RootFindingMethod::Secant) {
+        roots = FindRootsSecant(f, a, b, toll);
     }
 
     return roots;

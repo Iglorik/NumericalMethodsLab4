@@ -16,10 +16,13 @@ int main() {
         Func, FuncDerivative, a, b, toll, RootFindingMethod::FixedPointIteration);
     std::vector roots3 = root_finding::FindRoots(
         Func, FuncDerivative, a, b, toll, RootFindingMethod::Newton);
+    std::vector roots4 = root_finding::FindRoots(
+        Func, FuncDerivative, a, b, toll, RootFindingMethod::Secant);
 
     PrintArr(roots1);
     PrintArr(roots2);
     PrintArr(roots3);
+    PrintArr(roots4);
 
     return 0;
 }
