@@ -118,19 +118,21 @@ double Bisection(const function& f, double a, double b, double toll) {
 
 
 double FixedPointIteration(
-    const function& f, double x_prev, 
+    const function& f, double x_prev,
     double tau, double q, double toll) {
-    
-    constexpr int kMaxIterations = 100'000;
-    for (int i = 0; i < kMaxIterations; ++i) {
+
+    for (int i = 0; i < 100000; ++i) {
         const double x_cur = x_prev - tau * f(x_prev);
+        if (!std::isfinite(x_cur)) {
+            throw std::runtime_error("Fixed-point iteration encountered a non-finite approximation");
+        }
         if (q * std::abs(x_cur - x_prev) <= (1.0 - q) * toll) {
             return x_cur;
         }
         x_prev = x_cur;
     }
 
-    throw std::runtime_error("Fixed-point iteration did not reach the requested tolerance");
+    throw std::runtime_error("Fixed-point iteration limit reached");
 }
 
 
@@ -159,7 +161,7 @@ std::vector<double> FindRootsBisection(
 std::vector<double> FindRootsFPI(
     const function& f, const function& f_derivative,
     double a, double b, double toll) {
-    
+
     auto intervals_monotonic = FindMonotonicIntervals(f_derivative, a, b);
     std::vector<double> roots;
  
@@ -169,7 +171,8 @@ std::vector<double> FindRootsFPI(
             roots.push_back(left);
         } else if (f(right) == 0.0) {
             roots.push_back(right);
-        } else if (f(left) * f(right) < 0.0) {
+        } else if ((f(left) > 0.0 && f(right) < 0.0) ||
+            (f(left) < 0.0 && f(right) > 0.0)) {
 
             constexpr int kBracketSteps = 8;
             double f_left = f(left);
@@ -180,7 +183,8 @@ std::vector<double> FindRootsFPI(
                 if (f_mid == 0.0) {
                     right = x_mid;
                     break;
-                } else if (f_left * f_mid < 0.0) {
+                } else if ((f_left < 0.0 && f_mid > 0.0) ||
+                    (f_left > 0.0 && f_mid < 0.0)) {
                     right = x_mid;
                 } else {
                     left = x_mid;
@@ -202,21 +206,13 @@ std::vector<double> FindRootsFPI(
                 throw std::runtime_error("Invalid derivative bounds");
             }
 
-            double tau = 2.0 / (M + m);
-            double q = std::abs((M - m) / (M + m));
+            double tau = 1.0 / (m > 0.0 ? M : m);
+
+            double q = 1.0 -
+                std::min(std::abs(m), std::abs(M)) /
+                std::max(std::abs(m), std::abs(M));
 
             double initial_guess = (left + right) / 2.0;
-            double radius = (right - left) / 2.0;
-
-            // Проверка достаточного условия сходимости
-            if (std::abs(tau * f(initial_guess)) >
-                (1.0 - q) * radius) {
-
-                tau = 1.0 / (m > 0.0 ? M : m);
-
-                q = 1.0 - std::min(std::abs(m), std::abs(M)) /
-                          std::max(std::abs(m), std::abs(M));
-            }
 
             double root = FixedPointIteration(f, initial_guess, tau, q, toll);
 
