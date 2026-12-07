@@ -2,9 +2,9 @@
 
 #include "extrema.hpp"
 
+#include <iostream>
 #include <stdexcept>
 #include <cmath>
-
 
 
 std::vector<std::pair<double, double>> FindMonotonicIntervals(
@@ -40,27 +40,82 @@ std::vector<std::pair<double, double>> FindMonotonicIntervals(
     return intervals;
 }
 
+std::vector<std::pair<double, double>> FindRootsIntervals(
+    const function& f,
+    double a, double b) {
+
+    const int kSamples = 1e3;
+    const double h = (b - a) / static_cast<double>(kSamples - 1);
+    std::vector<std::pair<double, double>> intervals;
+
+    double x_prev = a;
+    double f_prev = f(a);
+    
+    if (f_prev == 0.0) {
+        intervals.emplace_back(x_prev, x_prev);
+    }
+
+    for (int i = 1; i < kSamples; ++i) {
+        double x_cur = a + i * h;
+        double f_cur = f(x_cur);
+
+        if (f_cur == 0.0) {
+            intervals.emplace_back(x_cur, x_cur);
+        } else if((f_prev < 0.0 && f_cur > 0.0) || 
+            (f_prev > 0.0 && f_cur < 0.0)) {
+            intervals.emplace_back(x_prev, x_cur);
+        }
+
+        x_prev = x_cur;
+        f_prev = f_cur;
+    }
+
+    return intervals;
+}
+
+
 //Methods
 //This realization method has limitations: just func with simple roots!
 double Bisection(const function& f, double a, double b, double toll) {
-    double root = 0.0;
+    double f_left = f(a);
+    const double f_right = f(b);
 
-    if (std::abs(b - a) <= 2 * toll) {
-        root = (a + b) / 2.0;
+    if (f_left == 0.0) {
+        return a;
     }
-    else if (f(a) * f(b) < 0) {
-    
-        double x_mid = (a + b) / 2.0;
+    if (f_right == 0.0) {
+        return b;
+    }
+    if (!std::isfinite(f_left) || !std::isfinite(f_right) ||
+        (f_left < 0.0) == (f_right < 0.0)) {
+        throw std::runtime_error("Bisection requires finite endpoint values of opposite signs");
+    }
+    for (int i = 0; i < 100; ++i) {
+        const double half_width = (b - a) / 2.0;
+        const double x_mid = a + half_width;
+        const double f_mid = f(x_mid);
 
-        if (f(a) * f(x_mid) <= 0) {
-            root = Bisection(f, a, x_mid, toll);
-        } else if (f(a) * f(x_mid) > 0) {
-            root = Bisection(f, x_mid, b, toll);
+        if (!std::isfinite(f_mid)) {
+            throw std::runtime_error("Bisection encountered a non-finite function value");
+        }
+        if (f_mid == 0.0 || half_width <= toll) {
+            return x_mid;
+        }
+        if (x_mid == a || x_mid == b) {
+            throw std::runtime_error("Bisection could not reach the requested tolerance");
+        }
+
+        if ((f_left < 0.0) != (f_mid < 0.0)) {
+            b = x_mid;
+        } else {
+            a = x_mid;
+            f_left = f_mid;
         }
     }
-    
-    return root;
+
+    throw std::runtime_error("Bisection iteration limit reached");
 }
+
 
 double FixedPointIteration(
     const function& f, double x_prev, 
@@ -78,37 +133,28 @@ double FixedPointIteration(
     throw std::runtime_error("Fixed-point iteration did not reach the requested tolerance");
 }
 
+
 std::vector<double> FindRootsBisection(
     const function& f,
     double a, double b, double toll) {
 
-    constexpr int kSamples = 1000;
-    const double h = (b - a) / (kSamples - 1);
+    auto intervals_roots = FindRootsIntervals(f, a, b);
     std::vector<double> roots;
-    double x_prev = a;
-    double f_prev = f(a);
     
-    if (f_prev == 0.0) {
-        roots.push_back(a);
-    }
+    for (const auto& [x_left, x_right] : intervals_roots) {
+        double root = 0.0;
 
-    for (int i = 1; i < kSamples; ++i) {
-        double x_cur = a + i * h;
-        double f_cur = f(x_cur);
-
-        if (f_cur == 0.0) {
-            roots.push_back(x_cur);
-        } else if (f_prev * f_cur < 0.0) {
-            double root = Bisection(f, x_prev, x_cur, toll);
-            roots.push_back(root);
+        if (x_left == x_right) {
+            root = x_left;
+        } else {
+            root = Bisection(f, x_left, x_right, toll);
         }
-
-        x_prev = x_cur;
-        f_prev = f_cur;
+        roots.push_back(root);
     }
 
     return roots;
 }
+
 
 std::vector<double> FindRootsFPI(
     const function& f, const function& f_derivative,
@@ -180,6 +226,7 @@ std::vector<double> FindRootsFPI(
 
     return roots;
 }
+
 
 std::vector<double> root_finding::FindRoots(
     const function& f, const function& f_derivative,
