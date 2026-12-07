@@ -224,6 +224,52 @@ double Secant(
     throw std::runtime_error("Secant iteration limit reached");
 }
 
+double Chord(
+    const function& f, double x_fixed,
+    double x_prev, double toll) {
+
+    const double f_fixed = f(x_fixed);
+    double f_prev = f(x_prev);
+
+    if (f_fixed == 0.0) {
+        return x_fixed;
+    }
+    if (f_prev == 0.0) {
+        return x_prev;
+    }
+    if (!std::isfinite(f_fixed) || !std::isfinite(f_prev)) {
+        throw std::runtime_error("Chord encountered a non-finite function value");
+    }
+
+    for (int i = 0; i < 100; ++i) {
+        const double denominator = f_prev - f_fixed;
+        if (!std::isfinite(denominator) || denominator == 0.0) {
+            throw std::runtime_error("Chord requires a finite, nonzero denominator");
+        }
+
+        const double numerator = (x_prev - x_fixed) * f_prev;
+        const double x_cur = x_prev - numerator / denominator;
+        if (!std::isfinite(x_cur)) {
+            throw std::runtime_error("Chord encountered a non-finite approximation");
+        }
+
+        const double f_cur = f(x_cur);
+        if (!std::isfinite(f_cur)) {
+            throw std::runtime_error("Chord encountered a non-finite function value");
+        }
+        if (f_cur == 0.0 || std::abs(x_cur - x_prev) < toll) {
+            return x_cur;
+        }
+        if (x_cur == x_prev) {
+            throw std::runtime_error("Chord could not reach the requested tolerance");
+        }
+
+        x_prev = x_cur;
+        f_prev = f_cur;
+    }
+
+    throw std::runtime_error("Chord iteration limit reached");
+}
 
 std::vector<double> FindRootsBisection(
     const function& f,
@@ -357,9 +403,41 @@ std::vector<double> FindRootsSecant(
     return roots;
 }
 
+std::vector<double> FindRootsChord(
+    const function& f, const function& f_second_derivative,
+    double a, double b, double toll) {
+
+    auto intervals_roots = FindRootsIntervals(f, a, b);
+    std::vector<double> roots;
+
+    for (const auto& [x_left, x_right] : intervals_roots) {
+        double root = 0.0;
+        if (x_left == x_right) {
+            root = x_left;
+        } else {
+            double f_second_der_left = f_second_derivative(x_left);
+            double x_fixed = 0.0;
+
+            if ((f(x_left) < 0.0 && f_second_der_left < 0.0) || 
+                (f(x_left) > 0.0 && f_second_der_left > 0.0)) {
+                x_fixed = x_left;
+                root = Chord(f, x_fixed, x_right, toll);
+            } else if (f(x_right) * f_second_derivative(x_right) > 0.0) {
+                root = Chord(f, x_right, x_left, toll);
+            } else {
+                throw std::runtime_error("Cannot choose fixed endpoint");
+            }
+        }
+        roots.push_back(root);
+    }
+
+    return roots;
+}
+
 
 std::vector<double> root_finding::FindRoots(
     const function& f, const function& f_derivative,
+    const function& f_second_derivative,
     double a, double b, double toll,
     RootFindingMethod method) {
 
@@ -372,6 +450,8 @@ std::vector<double> root_finding::FindRoots(
         roots = FindRootsNewton(f, f_derivative, a, b, toll);
     } else if (method == RootFindingMethod::Secant) {
         roots = FindRootsSecant(f, a, b, toll);
+    } else if (method == RootFindingMethod::Chord) {
+        roots = FindRootsChord(f, f_second_derivative, a, b, toll);
     }
 
     return roots;

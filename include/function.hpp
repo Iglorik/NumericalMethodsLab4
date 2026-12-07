@@ -9,3 +9,4 @@ double Func(double x);
 
 double FuncDerivative(double x);
 
+double FuncSecondDerivative(double x);
