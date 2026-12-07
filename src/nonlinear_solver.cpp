@@ -116,6 +116,47 @@ double Bisection(const function& f, double a, double b, double toll) {
     throw std::runtime_error("Bisection iteration limit reached");
 }
 
+double Newton(
+    const function& f, const function& f_derivative,
+    double x_prev, double m, double toll) {
+
+    double f_prev = f(x_prev);
+    if (!std::isfinite(f_prev)) {
+        throw std::runtime_error("Newton encountered a non-finite function value");
+    }
+    if (f_prev == 0.0) {
+        return x_prev;
+    }
+
+    for (int i = 0; i < 100; ++i) {
+        const double derivative = f_derivative(x_prev);
+        if (!std::isfinite(derivative) || derivative == 0.0) {
+            throw std::runtime_error("Newton requires a finite, nonzero derivative");
+        }
+
+        const double x_cur = x_prev - f_prev / derivative;
+        if (!std::isfinite(x_cur)) {
+            throw std::runtime_error("Newton encountered a non-finite approximation");
+        }
+
+        const double f_cur = f(x_cur);
+        if (!std::isfinite(f_cur)) {
+            throw std::runtime_error("Newton encountered a non-finite function value");
+        }
+        if (f_cur == 0.0 || std::abs(f_cur) <= toll * m) {
+            return x_cur;
+        }
+        if (x_cur == x_prev) {
+            throw std::runtime_error("Newton could not reach the requested tolerance");
+        }
+
+        x_prev = x_cur;
+        f_prev = f_cur;
+    }
+
+    throw std::runtime_error("Newton iteration limit reached");
+}
+
 
 double FixedPointIteration(
     const function& f, double x_prev,
@@ -150,6 +191,29 @@ std::vector<double> FindRootsBisection(
             root = x_left;
         } else {
             root = Bisection(f, x_left, x_right, toll);
+        }
+        roots.push_back(root);
+    }
+
+    return roots;
+}
+
+std::vector<double> FindRootsNewton(
+    const function& f, const function& f_derivative,
+    double a, double b, double toll) {
+
+    auto intervals_roots = FindRootsIntervals(f, a, b);
+    std::vector<double> roots;
+
+    for (const auto& [x_left, x_right] : intervals_roots) {
+        double root = 0.0;
+        if (x_left == x_right) {
+            root = x_left;
+        } else {
+            extrema::ExtremaResults ex = extrema::FindExtremaABS(f_derivative, x_left, x_right);
+            double m = ex.min_value;
+            double initial_guess = (x_left + x_right) / 2.0;
+            root = Newton(f, f_derivative, initial_guess, m, toll);
         }
         roots.push_back(root);
     }
@@ -234,6 +298,8 @@ std::vector<double> root_finding::FindRoots(
         roots = FindRootsBisection(f, a, b, toll);
     } else if (method == RootFindingMethod::FixedPointIteration) {
         roots = FindRootsFPI(f, f_derivative, a, b, toll);
+    } else if (method == RootFindingMethod::Newton) {
+        roots = FindRootsNewton(f, f_derivative, a, b, toll);
     }
 
     return roots;

@@ -1,12 +1,10 @@
-//#include "io.hpp"
-
 #include "function.hpp"
 #include "io.hpp"
 #include "nonlinear_solver.hpp"
 
 #include <iostream>
-#include <iomanip>
-#include <numbers>
+
+
 
 int main() {
     const double a = 1e-7, b = 2;
@@ -16,7 +14,12 @@ int main() {
         Func, FuncDerivative, a, b, toll, RootFindingMethod::Bisection);
     std::vector roots2 = root_finding::FindRoots(
         Func, FuncDerivative, a, b, toll, RootFindingMethod::FixedPointIteration);
+    std::vector roots3 = root_finding::FindRoots(
+        Func, FuncDerivative, a, b, toll, RootFindingMethod::Newton);
+
     PrintArr(roots1);
     PrintArr(roots2);
+    PrintArr(roots3);
+
     return 0;
 }

@@ -1,7 +1,7 @@
 #pragma once
 
+#include "types.hpp"
 
-#include <functional>
 
 namespace extrema {
     struct ExtremaResults {
@@ -9,6 +9,9 @@ namespace extrema {
         double max_value;
     };
 
-    ExtremaResults FindExtrema(const std::function<double(double)>& f, double a, double b);
+    ExtremaResults FindExtrema(const function& f, double a, double b);
+
+    ExtremaResults FindExtremaABS(const function& f, double a, double b);
+
 }
 
