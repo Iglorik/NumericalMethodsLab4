@@ -9,4 +9,4 @@ void IntegrationErrorsToFile(
     const std::string& path,
     const std::vector<double>& integration_errors);
 
-void PrintArr(const std::vector<double>& arr);
+void PrintArr(const std::vector<double>& arr, const std::string& method);

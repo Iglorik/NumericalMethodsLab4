@@ -24,11 +24,11 @@ int main() {
         std::vector roots5 = root_finding::FindRoots(
             Func, FuncDerivative, FuncSecondDerivative, a, b, toll, RootFindingMethod::Chord);
 
-        PrintArr(roots1);
-        PrintArr(roots2);
-        PrintArr(roots3);
-        PrintArr(roots4);
-        PrintArr(roots5);
+        PrintArr(roots1, "Bisection");
+        PrintArr(roots2, "FPI");
+        PrintArr(roots3, "Newton");
+        PrintArr(roots4, "Secant");
+        PrintArr(roots5, "Chord");
     } catch (const std::exception& error) {
         std::cerr << "Error: " << error.what() << '\n';
         return EXIT_FAILURE;
