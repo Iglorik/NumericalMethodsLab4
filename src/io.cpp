@@ -1,5 +1,6 @@
 #include "io.hpp"
 
+
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -10,12 +11,12 @@
 #pragma GCC optimize ("O0") 
 
 
-void PrintArr(const std::vector<double>& arr, const std::string& method) {
-    int len = static_cast<int>(arr.size());
+void PrintRoots(const root_finding::RootsFindingResult& roots_res, const std::string& method) {
+    int len = static_cast<int>(roots_res.roots.size());
 
     std::cout << "Method " << method << ":\n";
     for (int i = 0; i < len; ++i) {
-        std::cout << std::setprecision(6) << arr[i] << " ";
+        std::cout << std::setprecision(6) << roots_res.roots[i].root << " ";
     }
     std::cout << "\n";
 }

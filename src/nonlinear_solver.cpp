@@ -7,7 +7,7 @@
 #include <cmath>
 
 
-
+//Helpers
 std::vector<std::pair<double, double>> FindMonotonicIntervals(
     const function& f_derivative,
     double a, double b) {
@@ -76,21 +76,31 @@ std::vector<std::pair<double, double>> FindRootsIntervals(
 
 
 //Methods
-//This realization method has limitations: just func with simple roots!
-double Bisection(const function& f, double a, double b, double toll, int max_iterations) {
+//This realizations of methods has limitations: just func with simple roots!
+
+root_finding::RootFindingResult Bisection(const function& f, double a, double b, double tol, int max_iterations) {
     double f_left = f(a);
     const double f_right = f(b);
 
+    root_finding::RootFindingResult res = {};
+
     if (f_left == 0.0) {
-        return a;
+        res.iterations_count = 0;
+        res.root = a;
+        return res;
     }
+
     if (f_right == 0.0) {
-        return b;
+        res.iterations_count = 0;
+        res.root = b;
+        return res;
     }
+
     if (!std::isfinite(f_left) || !std::isfinite(f_right) ||
         (f_left < 0.0) == (f_right < 0.0)) {
         throw std::runtime_error("Bisection requires finite endpoint values of opposite signs");
     }
+
     for (int i = 0; i < max_iterations; ++i) {
         const double half_width = (b - a) / 2.0;
         const double x_mid = a + half_width;
@@ -99,9 +109,12 @@ double Bisection(const function& f, double a, double b, double toll, int max_ite
         if (!std::isfinite(f_mid)) {
             throw std::runtime_error("Bisection encountered a non-finite function value");
         }
-        if (f_mid == 0.0 || half_width <= toll) {
-            return x_mid;
+        if (f_mid == 0.0 || half_width <= tol) {
+            res.iterations_count = i + 1;
+            res.root = x_mid;
+            return res;
         }
+
         if (x_mid == a || x_mid == b) {
             throw std::runtime_error("Bisection could not reach the requested tolerance");
         }
@@ -117,16 +130,21 @@ double Bisection(const function& f, double a, double b, double toll, int max_ite
     throw std::runtime_error("Bisection iteration limit reached");
 }
 
-double Newton(
+root_finding::RootFindingResult Newton(
     const function& f, const function& f_derivative,
-    double x_prev, double m, double toll, int max_iterations) {
+    double x_prev, double m, double tol, int max_iterations) {
 
     double f_prev = f(x_prev);
     if (!std::isfinite(f_prev)) {
         throw std::runtime_error("Newton encountered a non-finite function value");
     }
+
+    root_finding::RootFindingResult res = {};
+
     if (f_prev == 0.0) {
-        return x_prev;
+        res.iterations_count = 0;
+        res.root = x_prev;
+        return res;
     }
 
     for (int i = 0; i < max_iterations; ++i) {
@@ -144,8 +162,10 @@ double Newton(
         if (!std::isfinite(f_cur)) {
             throw std::runtime_error("Newton encountered a non-finite function value");
         }
-        if (f_cur == 0.0 || std::abs(f_cur) <= toll * m) {
-            return x_cur;
+        if (f_cur == 0.0 || std::abs(f_cur) <= tol * m) {
+            res.iterations_count = i + 1;
+            res.root = x_cur;
+            return res;
         }
         if (x_cur == x_prev) {
             throw std::runtime_error("Newton could not reach the requested tolerance");
@@ -159,17 +179,21 @@ double Newton(
 }
 
 
-double FixedPointIteration(
+root_finding::RootFindingResult FixedPointIteration(
     const function& f, double x_prev,
-    double tau, double q, double toll, int max_iterations) {
+    double tau, double q, double tol, int max_iterations) {
+
+    root_finding::RootFindingResult res = {};
 
     for (int i = 0; i < max_iterations; ++i) {
         const double x_cur = x_prev - tau * f(x_prev);
         if (!std::isfinite(x_cur)) {
             throw std::runtime_error("Fixed-point iteration encountered a non-finite approximation");
         }
-        if (q * std::abs(x_cur - x_prev) <= (1.0 - q) * toll) {
-            return x_cur;
+        if (q * std::abs(x_cur - x_prev) <= (1.0 - q) * tol) {
+            res.iterations_count = i + 1;
+            res.root = x_cur;
+            return res;
         }
         x_prev = x_cur;
     }
@@ -177,17 +201,25 @@ double FixedPointIteration(
     throw std::runtime_error("Fixed-point iteration limit reached");
 }
 
-double Secant(
+
+root_finding::RootFindingResult Secant(
     const function& f, double x_preprev,
-    double x_prev, double toll, int max_iterations) {
+    double x_prev, double tol, int max_iterations) {
 
     double f_preprev = f(x_preprev);
     double f_prev = f(x_prev);
+
+    root_finding::RootFindingResult res = {};
+
     if (f_preprev == 0.0) {
-        return x_preprev;
+        res.iterations_count = 0;
+        res.root = x_preprev;
+        return res;
     }
     if (f_prev == 0.0) {
-        return x_prev;
+        res.iterations_count = 0;
+        res.root = x_prev;
+        return res;
     }
     if (!std::isfinite(f_preprev) || !std::isfinite(f_prev)) {
         throw std::runtime_error("Secant encountered a non-finite function value");
@@ -209,9 +241,12 @@ double Secant(
         if (!std::isfinite(f_cur)) {
             throw std::runtime_error("Secant encountered a non-finite function value");
         }
-        if (f_cur == 0.0 || std::abs(x_cur - x_prev) < toll) {
-            return x_cur;
+        if (f_cur == 0.0 || std::abs(x_cur - x_prev) < tol) {
+            res.iterations_count = i + 1;
+            res.root = x_cur;
+            return res;
         }
+
         if (x_cur == x_prev) {
             throw std::runtime_error("Secant could not reach the requested tolerance");
         }
@@ -225,18 +260,24 @@ double Secant(
     throw std::runtime_error("Secant iteration limit reached");
 }
 
-double Chord(
+root_finding::RootFindingResult Chord(
     const function& f, double x_fixed,
-    double x_prev, double toll, int max_iterations) {
+    double x_prev, double tol, int max_iterations) {
 
     const double f_fixed = f(x_fixed);
     double f_prev = f(x_prev);
 
+    root_finding::RootFindingResult res = {};
+
     if (f_fixed == 0.0) {
-        return x_fixed;
+        res.iterations_count = 0;
+        res.root = x_fixed;
+        return res;
     }
     if (f_prev == 0.0) {
-        return x_prev;
+        res.iterations_count = 0;
+        res.root = x_prev;
+        return res;
     }
     if (!std::isfinite(f_fixed) || !std::isfinite(f_prev)) {
         throw std::runtime_error("Chord encountered a non-finite function value");
@@ -258,8 +299,10 @@ double Chord(
         if (!std::isfinite(f_cur)) {
             throw std::runtime_error("Chord encountered a non-finite function value");
         }
-        if (f_cur == 0.0 || std::abs(x_cur - x_prev) < toll) {
-            return x_cur;
+        if (f_cur == 0.0 || std::abs(x_cur - x_prev) < tol) {
+            res.iterations_count = i + 1;
+            res.root = x_cur;
+            return res;
         }
         if (x_cur == x_prev) {
             throw std::runtime_error("Chord could not reach the requested tolerance");
@@ -272,82 +315,89 @@ double Chord(
     throw std::runtime_error("Chord iteration limit reached");
 }
 
-std::vector<double> FindRootsBisection(
+root_finding::RootsFindingResult FindRootsBisection(
     const function& f,
-    double a, double b, double toll, int max_iterations) {
+    double a, double b, double tol, int max_iterations) {
 
     if (max_iterations <= 0) {
         throw std::invalid_argument("Bisection iteration limit must be positive");
     }
 
     auto intervals_roots = FindRootsIntervals(f, a, b);
-    std::vector<double> roots;
+    root_finding::RootsFindingResult total_res;
     
     for (const auto& [x_left, x_right] : intervals_roots) {
-        double root = 0.0;
+        root_finding::RootFindingResult res = {};
 
         if (x_left == x_right) {
-            root = x_left;
+            res.root = x_left;
         } else {
-            root = Bisection(f, x_left, x_right, toll, max_iterations);
+            res = Bisection(f, x_left, x_right, tol, max_iterations);
         }
-        roots.push_back(root);
+        total_res.roots.push_back(res);
     }
 
-    return roots;
+    return total_res;
 }
 
-std::vector<double> FindRootsNewton(
+root_finding::RootsFindingResult FindRootsNewton(
     const function& f, const function& f_derivative,
-    double a, double b, double toll, int max_iterations) {
+    double a, double b, double tol, int max_iterations) {
 
     if (max_iterations <= 0) {
         throw std::invalid_argument("Newton iteration limit must be positive");
     }
 
     auto intervals_roots = FindRootsIntervals(f, a, b);
-    std::vector<double> roots;
+    root_finding::RootsFindingResult total_res;
 
     for (const auto& [x_left, x_right] : intervals_roots) {
-        double root = 0.0;
+        root_finding::RootFindingResult res = {};
         if (x_left == x_right) {
-            root = x_left;
+            res.root = x_left;
         } else {
             extrema::ExtremaResults ex = extrema::FindExtremaABS(f_derivative, x_left, x_right);
             double m = ex.min_value;
             double initial_guess = (x_left + x_right) / 2.0;
-            root = Newton(f, f_derivative, initial_guess, m, toll, max_iterations);
+            res = Newton(f, f_derivative, initial_guess, m, tol, max_iterations);
         }
-        roots.push_back(root);
+        total_res.roots.push_back(res);
     }
 
-    return roots;
+    return total_res;
 }
 
 
-std::vector<double> FindRootsFPI(
+root_finding::RootsFindingResult FindRootsFPI(
     const function& f, const function& f_derivative,
-    double a, double b, double toll, int max_iterations) {
+    double a, double b, double tol, int max_iterations) {
 
     if (max_iterations <= 0) {
         throw std::invalid_argument("Fixed-point iteration limit must be positive");
     }
 
     auto intervals_monotonic = FindMonotonicIntervals(f_derivative, a, b);
-    std::vector<double> roots;
- 
+    root_finding::RootsFindingResult total_res;
+
     for (auto& [left, right] : intervals_monotonic) {
+        root_finding::RootFindingResult res = {};
 
         if (f(left) == 0.0) {
-            roots.push_back(left);
+            res.root = left;
+            total_res.roots.push_back(res);
         } else if (f(right) == 0.0) {
-            roots.push_back(right);
+            res.root = right;
+            total_res.roots.push_back(res);
         } else if ((f(left) > 0.0 && f(right) < 0.0) ||
             (f(left) < 0.0 && f(right) > 0.0)) {
-
+            
+            int bracket_iterations = 0;
             constexpr int kBracketSteps = 8;
             double f_left = f(left);
+
             for (int i = 0; i < kBracketSteps; ++i) {
+                ++bracket_iterations;
+
                 double x_mid = left + (right - left) / 2.0;
                 double f_mid = f(x_mid);
 
@@ -364,7 +414,9 @@ std::vector<double> FindRootsFPI(
             }
 
             if (f(right) == 0.0) {
-                roots.push_back(right);
+                res.root = right;
+                res.preparation_iterations_count = bracket_iterations;
+                total_res.roots.push_back(res);
                 continue;
             }
 
@@ -383,58 +435,61 @@ std::vector<double> FindRootsFPI(
                 std::min(std::abs(m), std::abs(M)) /
                 std::max(std::abs(m), std::abs(M));
 
+            //std::cout << "q = " << q << "\n";
+
             double initial_guess = (left + right) / 2.0;
 
-            double root = FixedPointIteration(f, initial_guess, tau, q, toll, max_iterations);
+            res = FixedPointIteration(f, initial_guess, tau, q, tol, max_iterations);
+            res.preparation_iterations_count = bracket_iterations;
 
-            roots.push_back(root);
+            total_res.roots.push_back(res);
         }
     }
 
-    return roots;
+    return total_res;
 }
 
-std::vector<double> FindRootsSecant(
+root_finding::RootsFindingResult FindRootsSecant(
     const function& f, double a,
-    double b, double toll, int max_iterations) {
+    double b, double tol, int max_iterations) {
 
     if (max_iterations <= 0) {
         throw std::invalid_argument("Secant iteration limit must be positive");
     }
 
     auto intervals_roots = FindRootsIntervals(f, a, b);
-    std::vector<double> roots;
+    root_finding::RootsFindingResult total_res;
 
     for (const auto& [x_left, x_right] : intervals_roots) {
-        double root = 0.0;
+        root_finding::RootFindingResult res = {};
         if (x_left == x_right) {
-            root = x_left;
+            res.root = x_left;
         } else {
             double x_0 = (x_left + x_right) / 2.0;
             double x_1 = (x_left + x_0) / 2.0;
-            root = Secant(f, x_0, x_1, toll, max_iterations);
+            res = Secant(f, x_0, x_1, tol, max_iterations);
         }
-        roots.push_back(root);
+        total_res.roots.push_back(res);
     }
 
-    return roots;
+    return total_res;
 }
 
-std::vector<double> FindRootsChord(
+root_finding::RootsFindingResult FindRootsChord(
     const function& f, const function& f_second_derivative,
-    double a, double b, double toll, int max_iterations) {
+    double a, double b, double tol, int max_iterations) {
 
     if (max_iterations <= 0) {
         throw std::invalid_argument("Chord iteration limit must be positive");
     }
 
     auto intervals_roots = FindRootsIntervals(f, a, b);
-    std::vector<double> roots;
+    root_finding::RootsFindingResult total_res;
 
     for (const auto& [x_left, x_right] : intervals_roots) {
-        double root = 0.0;
+        root_finding::RootFindingResult res = {};
         if (x_left == x_right) {
-            root = x_left;
+            res.root = x_left;
         } else {
             double f_second_der_left = f_second_derivative(x_left);
             double x_fixed = 0.0;
@@ -442,38 +497,38 @@ std::vector<double> FindRootsChord(
             if ((f(x_left) < 0.0 && f_second_der_left < 0.0) || 
                 (f(x_left) > 0.0 && f_second_der_left > 0.0)) {
                 x_fixed = x_left;
-                root = Chord(f, x_fixed, x_right, toll, max_iterations);
+                res = Chord(f, x_fixed, x_right, tol, max_iterations);
             } else if (f(x_right) * f_second_derivative(x_right) > 0.0) {
-                root = Chord(f, x_right, x_left, toll, max_iterations);
+                res = Chord(f, x_right, x_left, tol, max_iterations);
             } else {
                 throw std::runtime_error("Cannot choose fixed endpoint");
             }
         }
-        roots.push_back(root);
+        total_res.roots.push_back(res);
     }
 
-    return roots;
+    return total_res;
 }
 
 
-std::vector<double> root_finding::FindRoots(
+root_finding::RootsFindingResult root_finding::FindRoots(
     const function& f, const function& f_derivative,
     const function& f_second_derivative,
-    double a, double b, double toll,
+    double a, double b, double tol,
     RootFindingMethod method, std::optional<int> max_iterations) {
 
-    std::vector<double> roots;
+    root_finding::RootsFindingResult total_res;
     if (method == RootFindingMethod::Bisection) {
-        roots = FindRootsBisection(f, a, b, toll, max_iterations.value_or(100));
+        total_res = FindRootsBisection(f, a, b, tol, max_iterations.value_or(100));
     } else if (method == RootFindingMethod::FixedPointIteration) {
-        roots = FindRootsFPI(f, f_derivative, a, b, toll, max_iterations.value_or(1000));
+        total_res = FindRootsFPI(f, f_derivative, a, b, tol, max_iterations.value_or(1000));
     } else if (method == RootFindingMethod::Newton) {
-        roots = FindRootsNewton(f, f_derivative, a, b, toll, max_iterations.value_or(100));
+        total_res = FindRootsNewton(f, f_derivative, a, b, tol, max_iterations.value_or(100));
     } else if (method == RootFindingMethod::Secant) {
-        roots = FindRootsSecant(f, a, b, toll, max_iterations.value_or(100));
+        total_res = FindRootsSecant(f, a, b, tol, max_iterations.value_or(100));
     } else if (method == RootFindingMethod::Chord) {
-        roots = FindRootsChord(f, f_second_derivative, a, b, toll, max_iterations.value_or(100));
+        total_res = FindRootsChord(f, f_second_derivative, a, b, tol, max_iterations.value_or(100));
     }
 
-    return roots;
+    return total_res;
 }
