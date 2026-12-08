@@ -10,6 +10,7 @@ if (NOT CMAKE_BUILD_TYPE)
 endif()
 
 add_library(core STATIC
+    src/experiments.cpp
     src/extrema.cpp
     src/nonlinear_solver.cpp
 )
@@ -18,6 +19,7 @@ target_include_directories(core PUBLIC include)
 
 add_executable(app src/main.cpp src/function.cpp src/io.cpp)
 target_link_libraries(app PRIVATE core)
+target_compile_definitions(app PRIVATE LAB4_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 
 target_compile_options(core PRIVATE -Wall -Wextra -Wpedantic)
