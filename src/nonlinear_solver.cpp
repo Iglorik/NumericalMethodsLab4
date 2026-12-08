@@ -415,7 +415,6 @@ root_finding::RootsFindingResult FindRootsFPI(
 
             if (f(right) == 0.0) {
                 res.root = right;
-                res.preparation_iterations_count = bracket_iterations;
                 total_res.roots.push_back(res);
                 continue;
             }
@@ -440,7 +439,6 @@ root_finding::RootsFindingResult FindRootsFPI(
             double initial_guess = (left + right) / 2.0;
 
             res = FixedPointIteration(f, initial_guess, tau, q, tol, max_iterations);
-            res.preparation_iterations_count = bracket_iterations;
 
             total_res.roots.push_back(res);
         }

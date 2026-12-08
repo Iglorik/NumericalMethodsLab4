@@ -18,10 +18,9 @@ namespace root_finding {
     struct RootFindingResult {
         double root;
         int iterations_count;
-        int preparation_iterations_count = 0;
 
         int TotalIterationsCount() const {
-            return iterations_count + preparation_iterations_count;
+            return iterations_count;
         }
     };
 
