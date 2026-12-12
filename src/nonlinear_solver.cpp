@@ -391,12 +391,12 @@ static root_finding::RootsFindingResult FindRootsFPI(
         } else if ((f(left) > 0.0 && f(right) < 0.0) ||
             (f(left) < 0.0 && f(right) > 0.0)) {
             
-            int bracket_iterations = 0;
-            constexpr int kBracketSteps = 8;
+            //int bracket_iterations = 0;
+            constexpr int kBracketSteps = 4;
             double f_left = f(left);
 
             for (int i = 0; i < kBracketSteps; ++i) {
-                ++bracket_iterations;
+                //++bracket_iterations;
 
                 double x_mid = left + (right - left) / 2.0;
                 double f_mid = f(x_mid);
@@ -434,7 +434,7 @@ static root_finding::RootsFindingResult FindRootsFPI(
                 std::min(std::abs(m), std::abs(M)) /
                 std::max(std::abs(m), std::abs(M));
 
-            //std::cout << "q = " << q << "\n";
+            std::cout << "q = " << q << "\n";
 
             double initial_guess = (left + right) / 2.0;
 
