@@ -3,8 +3,13 @@
 #include "types.hpp"
 
 #include <optional>
+#include <set>
+#include <Eigen/Dense>
 
-
+Eigen::Matrix2d ExactJacobi(
+    const function2d& f1_x, const function2d& f1_y,
+    const function2d& f2_x, const function2d& f2_y,
+    const Eigen::Vector2d& point);
 
 namespace root_finding {
     enum class RootFindingMethod {
@@ -46,6 +51,13 @@ namespace root_finding {
         double a, double b, double tol,
         RootFindingMethod method = RootFindingMethod::Newton,
         std::optional<int> max_iterations = std::nullopt);
+
+    std::vector<Eigen::Vector2d> FindSolveNonlinearSystem(
+        const VectorFunction& F,
+        const JacobiFunction& J,
+        double a_x, double b_x,
+        double a_y, double b_y,
+        double tol_x, double tol_f, int max_iterations);
 }
 
 

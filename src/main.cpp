@@ -1,4 +1,5 @@
 #include "experiments.hpp"
+#include "extrema.hpp"
 #include "function.hpp"
 #include "io.hpp"
 #include "nonlinear_solver.hpp"
@@ -39,7 +40,26 @@ int main() {
             WriteExperimentResults(data_dir / filename, results);
         }
 
+        const Eigen::Vector2d lower_bound{0.0, -2.0};
+        const Eigen::Vector2d upper_bound{2.0, 0.0};
+        const Eigen::Vector2d initial_guess = 0.5 * (lower_bound + upper_bound);
+        constexpr bool use_exact_hessian = true;
+        constexpr double hessian_step = 1e-7;
+        constexpr int max_iterations = 100;
         std::cout << "Experiment results saved to " << data_dir.string() << '\n';
+
+        const auto minimum = use_exact_hessian
+            ? extrema::FindMinimumNewton(GradF, HessianF, initial_guess, tol, tol, max_iterations)
+            : extrema::FindMinimumNewton(GradF, initial_guess, hessian_step, tol, tol, max_iterations);
+        if (minimum && (minimum->array() >= lower_bound.array()).all() &&
+            (minimum->array() <= upper_bound.array()).all()) {
+            std::cout << "Minimum of f(x, y) on [" << lower_bound.x() << ", "
+                      << upper_bound.x() << "] x [" << lower_bound.y() << ", "
+                      << upper_bound.y() << "] at (" << minimum->x() << ", "
+                      << minimum->y() << "): " << Func2D(*minimum) << '\n';
+        } else {
+            std::cout << "Newton did not find a minimum in the specified region\n";
+        }
     } catch (const std::exception& error) {
         std::cerr << "Error: " << error.what() << '\n';
         return EXIT_FAILURE;

@@ -2,6 +2,7 @@
 
 #include "extrema.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
@@ -74,6 +75,19 @@ std::vector<std::pair<double, double>> FindRootsIntervals(
     return intervals;
 }
 
+static bool ContainsSolution(
+    const std::vector<Eigen::Vector2d>& solutions,
+    const Eigen::Vector2d solution, double tol) {
+
+    for (const auto& sol : solutions) {
+        const Eigen::Vector2d delta = solution - sol;
+        if (delta.norm() <= tol) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 //Methods
 //This realizations of methods has limitations: just func with simple roots!
@@ -529,4 +543,185 @@ root_finding::RootsFindingResult root_finding::FindRoots(
     }
 
     return total_res;
+}
+
+
+Eigen::Matrix2d ExactJacobi(
+    const function2d& f1_x, const function2d& f1_y,
+    const function2d& f2_x, const function2d& f2_y,
+    const Eigen::Vector2d& point) {
+
+    const Eigen::Matrix2d jacobi_matrix{
+        {f1_x(point.x(), point.y()), f1_y(point.x(), point.y())},
+        {f2_x(point.x(), point.y()), f2_y(point.x(), point.y())}
+    };
+    
+    return jacobi_matrix;
+}
+
+Eigen::Matrix2d NumericalJacobi(
+    const VectorFunction& F,
+    const Eigen::Vector2d& x,
+    double h) {
+
+    Eigen::Matrix2d J;
+
+    for (int j = 0; j < 2; ++j) {
+        const Eigen::Vector2d e =
+            Eigen::Vector2d::Unit(j);
+
+        J.col(j) =
+            (F(x + h * e) - F(x - h * e)) / (2 * h);
+    }
+
+    return J;
+}
+
+
+namespace {
+    struct NewtonSystemResult {
+        Eigen::Vector2d point;
+        int iterations_count;
+    };
+}
+
+static std::optional<NewtonSystemResult> NewtonSystem(
+    const VectorFunction& F,
+    const JacobiFunction& J,
+    Eigen::Vector2d x,
+    double tol_x, double tol_f, int max_iterations) {
+
+    if (!x.allFinite()) {
+        return std::nullopt;
+    }
+
+    Eigen::Vector2d residual = F(x);
+    if (!residual.allFinite()) {
+        return std::nullopt;
+    }
+    if (residual.isZero(0.0)) {
+        return NewtonSystemResult{x, 0};
+    }
+
+    for (int iteration = 0; iteration < max_iterations; ++iteration) {
+        const Eigen::Matrix2d jacobi_matrix = J(x);
+        if (!jacobi_matrix.allFinite()) {
+            return std::nullopt;
+        }
+
+        const Eigen::FullPivLU<Eigen::Matrix2d> lu(jacobi_matrix);
+        if (!lu.isInvertible()) {
+            return std::nullopt;
+        }
+
+        const Eigen::Vector2d delta = lu.solve(-residual);
+        x += delta;
+        if (!x.allFinite()) {
+            return std::nullopt;
+        }
+
+        residual = F(x);
+        if (!residual.allFinite()) {
+            return std::nullopt;
+        }
+        if (residual.isZero(0.0) || (delta.norm() <= tol_x && residual.norm() <= tol_f)) {
+            return NewtonSystemResult{x, iteration + 1};
+        }
+    }
+
+    return std::nullopt;
+}
+
+//hesian step is h
+std::optional<Eigen::Vector2d> extrema::FindMinimumNewton(
+    const VectorFunction& gradient, const Eigen::Vector2d& initial_guess,
+    double hessian_step, double tol_x, double tol_gradient, int max_iterations,
+    int* iterations_count) {
+
+    if (!std::isfinite(hessian_step) || hessian_step <= 0.0) {
+        throw std::invalid_argument("Hessian step must be finite and positive");
+    }
+
+    const JacobiFunction hessian = [&](const Eigen::Vector2d& point) {
+        return NumericalJacobi(gradient, point, hessian_step);
+    };
+    return FindMinimumNewton(
+        gradient, hessian, initial_guess, tol_x, tol_gradient, max_iterations, iterations_count);
+}
+
+std::optional<Eigen::Vector2d> extrema::FindMinimumNewton(
+    const VectorFunction& gradient, const JacobiFunction& hessian,
+    const Eigen::Vector2d& initial_guess, double tol_x, double tol_gradient,
+    int max_iterations, int* iterations_count) {
+
+    if (max_iterations <= 0) {
+        throw std::invalid_argument("Newton iteration limit must be positive");
+    }
+
+    const auto result = NewtonSystem(
+        gradient, hessian, initial_guess, tol_x, tol_gradient, max_iterations);
+    if (!result) {
+        return std::nullopt;
+    }
+
+    const Eigen::Matrix2d matrix = hessian(result->point);
+    if (!matrix.allFinite()) {
+        return std::nullopt;
+    }
+
+    if (matrix(0, 0) > 0.0 && matrix.determinant() > 0.0) {
+        if (iterations_count) {
+            *iterations_count = result->iterations_count;
+        }
+        return result->point;
+    }
+
+    return std::nullopt;
+}
+
+std::vector<Eigen::Vector2d> root_finding::FindSolveNonlinearSystem(
+    const VectorFunction& F,
+    const JacobiFunction& J,
+    double a_x, double b_x,
+    double a_y, double b_y,
+    double tol_x, double tol_f, int max_iterations) {
+
+    if (max_iterations <= 0) {
+        throw std::invalid_argument("Newton system iteration limit must be positive");
+    }
+
+    constexpr int kSamplesX = 100;
+    constexpr int kSamplesY = 100;
+
+    const double h_x = (b_x - a_x) / (kSamplesX - 1);
+    const double h_y = (b_y - a_y) / (kSamplesY - 1);
+
+    const double tol_duplicate = 10 * tol_x;
+
+    std::vector<Eigen::Vector2d> solutions;
+    for (int i = 0; i < kSamplesX; ++i) {
+        for (int j = 0; j < kSamplesY; ++j) {
+            const Eigen::Vector2d initial_guess = {a_x + i * h_x, a_y + j * h_y};
+            const auto result = NewtonSystem(
+                F, J, initial_guess, tol_x, tol_f, max_iterations);
+
+            if (!result) {
+                std::cout << "Newton did not converge from (" << initial_guess.x()
+                          << ", " << initial_guess.y() << ")\n";
+                continue;
+            }
+
+            const Eigen::Vector2d& solution = result->point;
+            if (solution.x() < a_x || solution.x() > b_x ||
+                solution.y() < a_y || solution.y() > b_y) {
+                continue;
+            }
+
+            if (!ContainsSolution(solutions, solution, tol_duplicate)) {
+                solutions.push_back(solution);
+            }
+        }
+    }
+
+    return solutions;
 }
