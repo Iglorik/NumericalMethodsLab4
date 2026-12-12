@@ -78,7 +78,7 @@ std::vector<std::pair<double, double>> FindRootsIntervals(
 //Methods
 //This realizations of methods has limitations: just func with simple roots!
 
-root_finding::RootFindingResult Bisection(const function& f, double a, double b, double tol, int max_iterations) {
+static root_finding::RootFindingResult Bisection(const function& f, double a, double b, double tol, int max_iterations) {
     double f_left = f(a);
     const double f_right = f(b);
 
@@ -130,7 +130,7 @@ root_finding::RootFindingResult Bisection(const function& f, double a, double b,
     throw std::runtime_error("Bisection iteration limit reached");
 }
 
-root_finding::RootFindingResult Newton(
+static root_finding::RootFindingResult Newton(
     const function& f, const function& f_derivative,
     double x_prev, double m, double tol, int max_iterations) {
 
@@ -179,7 +179,7 @@ root_finding::RootFindingResult Newton(
 }
 
 
-root_finding::RootFindingResult FixedPointIteration(
+static root_finding::RootFindingResult FixedPointIteration(
     const function& f, double x_prev,
     double tau, double q, double tol, int max_iterations) {
 
@@ -202,7 +202,7 @@ root_finding::RootFindingResult FixedPointIteration(
 }
 
 
-root_finding::RootFindingResult Secant(
+static root_finding::RootFindingResult Secant(
     const function& f, double x_preprev,
     double x_prev, double tol, int max_iterations) {
 
@@ -260,7 +260,7 @@ root_finding::RootFindingResult Secant(
     throw std::runtime_error("Secant iteration limit reached");
 }
 
-root_finding::RootFindingResult Chord(
+static root_finding::RootFindingResult Chord(
     const function& f, double x_fixed,
     double x_prev, double tol, int max_iterations) {
 
@@ -315,7 +315,7 @@ root_finding::RootFindingResult Chord(
     throw std::runtime_error("Chord iteration limit reached");
 }
 
-root_finding::RootsFindingResult FindRootsBisection(
+static root_finding::RootsFindingResult FindRootsBisection(
     const function& f,
     double a, double b, double tol, int max_iterations) {
 
@@ -340,7 +340,7 @@ root_finding::RootsFindingResult FindRootsBisection(
     return total_res;
 }
 
-root_finding::RootsFindingResult FindRootsNewton(
+static root_finding::RootsFindingResult FindRootsNewton(
     const function& f, const function& f_derivative,
     double a, double b, double tol, int max_iterations) {
 
@@ -368,7 +368,7 @@ root_finding::RootsFindingResult FindRootsNewton(
 }
 
 
-root_finding::RootsFindingResult FindRootsFPI(
+static root_finding::RootsFindingResult FindRootsFPI(
     const function& f, const function& f_derivative,
     double a, double b, double tol, int max_iterations) {
 
@@ -447,7 +447,7 @@ root_finding::RootsFindingResult FindRootsFPI(
     return total_res;
 }
 
-root_finding::RootsFindingResult FindRootsSecant(
+static root_finding::RootsFindingResult FindRootsSecant(
     const function& f, double a,
     double b, double tol, int max_iterations) {
 
@@ -473,7 +473,7 @@ root_finding::RootsFindingResult FindRootsSecant(
     return total_res;
 }
 
-root_finding::RootsFindingResult FindRootsChord(
+static root_finding::RootsFindingResult FindRootsChord(
     const function& f, const function& f_second_derivative,
     double a, double b, double tol, int max_iterations) {
 
