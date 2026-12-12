@@ -46,6 +46,11 @@ int main() {
         constexpr bool use_exact_hessian = true;
         constexpr double hessian_step = 1e-7;
         constexpr int max_iterations = 100;
+        const auto jacobian_experiment = experiments::AnalyzeJacobianConvergence(
+            GradF, HessianF, initial_guess, hessian_step, max_iterations);
+        WriteExperimentResults(data_dir / "newton_analytical_jacobian.txt", jacobian_experiment.analytical);
+        WriteExperimentResults(data_dir / "newton_numerical_jacobian.txt", jacobian_experiment.numerical);
+
         std::cout << "Experiment results saved to " << data_dir.string() << '\n';
 
         const auto minimum = use_exact_hessian

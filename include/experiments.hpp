@@ -8,7 +8,10 @@ namespace experiments {
         std::vector<std::pair<double, int>> tols_and_iters;
     };
 
-    //void CompareIterationCounts(...);
+    struct JacobianExperimentResult {
+        ExperimentResult analytical;
+        ExperimentResult numerical;
+    };
 
     ExperimentResult AnalyzeConvergence(
         const function &f, const function &f_derivative,
@@ -17,9 +20,9 @@ namespace experiments {
         root_finding::RootFindingMethod method
     );
 
-    //void CompareAbsoluteErrors(...);
+    // An iteration count of -1 indicates that the run did not find a minimum.
+    JacobianExperimentResult AnalyzeJacobianConvergence(
+        const VectorFunction& gradient, const JacobiFunction& analytical_jacobian,
+        const Eigen::Vector2d& initial_guess, double hessian_step, int max_iterations);
 
-    //void CompareExecutionTimes(...);
-
-    //ExperimentResult CompareRootFindingMethods(...);
 }
