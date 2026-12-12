@@ -69,3 +69,5 @@ Testing/
 
 data/*.txt
 figures/*.png
+
+build/
