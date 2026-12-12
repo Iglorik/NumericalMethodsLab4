@@ -58,7 +58,7 @@ def load_series(methods):
     for filename, label, marker in methods:
         path = DATA_DIR / filename
         if not path.is_file():
-            raise SystemExit(f"Нет файла {path}. Сначала запустите приложение лабораторной №4.")
+            raise SystemExit(f"Нет файла {path}.")
 
         delta, iterations = np.loadtxt(path, ndmin=2, unpack=True)
         converged = iterations >= 0
