@@ -16,6 +16,11 @@ add_library(core STATIC
 )
 
 target_include_directories(core PUBLIC include)
+target_include_directories(
+    core SYSTEM PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party
+)
+
 
 add_executable(app src/main.cpp src/function.cpp src/io.cpp)
 target_link_libraries(app PRIVATE core)
